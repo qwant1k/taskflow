@@ -19,6 +19,7 @@ import planRoutes from './routes/plan.js';
 import reportRoutes from './routes/reports.js';
 import directoryRoutes from './routes/directories.js';
 import workspaceRoutes from './routes/workspace.js';
+import setupRoutes from './routes/setup.js';
 import { remindDeadlines } from './services/deadlines.js';
 import { createDatabaseRuntime } from './database-runtime.js';
 import { waitForReviews } from './services/ai.js';
@@ -53,6 +54,7 @@ export async function createApp(cfg = loadConfig(), { db = createDb(cfg), databa
     app.get('/api/admin/database', adminOnly, (_req, res) => res.json(databaseAdmin.describe()));
     app.post('/api/admin/database', adminOnly, wrap(async (req, res) => res.json(await databaseAdmin.switchTo(req.body))));
   }
+  app.use('/api/setup', setupRoutes(ctx));
   app.use('/api/auth', auth);
   app.use('/api/users', users);
   app.use('/api/admin', admin);
@@ -127,7 +129,10 @@ export async function createApp(cfg = loadConfig(), { db = createDb(cfg), databa
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const cfg = loadConfig();
+  if (cfg.jwtSecretCreated) console.log(`[taskflow] JWT_SECRET не задан: сгенерирован и сохранён в ${cfg.jwtSecretFile}. Не удаляйте этот файл, иначе все сессии сбросятся.`);
   createDatabaseRuntime(cfg, createApp).then(({ handle }) => {
-    http.createServer(handle).listen(cfg.port, () => console.log(`[taskflow] http://localhost:${cfg.port}  (ИИ: ${cfg.llm.baseUrl ? 'LLM' : 'эвристика'})`));
+    const server = http.createServer(handle);
+    const done = () => console.log(`[taskflow] http://${cfg.host || 'localhost'}:${cfg.port}  (ИИ: ${cfg.llm.baseUrl ? 'LLM' : 'эвристика'})`);
+    if (cfg.host) server.listen(cfg.port, cfg.host, done); else server.listen(cfg.port, done);
   }).catch((e) => { console.error(e); process.exit(1); });
 }

@@ -12,7 +12,9 @@ npm run build
 cp .env.example .env     # для разработки можно не трогать
 npm start                # http://localhost:3000
 ```
-Первый вход: `admin@local`. Пароль берётся из `ADMIN_PASSWORD`, а если он не задан — печатается в логе при первом запуске.
+Первый вход. Если `ADMIN_PASSWORD` не задан, при первом открытии в браузере появится мастер **«Первый запуск»**. В нём нужно ввести одноразовый код из журнала сервера и создать администратора. Если `ADMIN_PASSWORD` задан, администратор `ADMIN_EMAIL` создаётся сразу.
+
+`JWT_SECRET` можно не задавать: тогда сервер сгенерирует случайный секрет и сохранит его в `UPLOAD_DIR/.taskflow-secret`. Для боевой установки лучше задать его явно.
 
 Демо-данные (только в пустую базу): `npm run seed` — пользователи `boss@demo.kz`, `aidar@demo.kz`, `dana@demo.kz`, `pavel@demo.kz`, `hr@demo.kz`, пароль `demo12345`.
 
@@ -20,9 +22,11 @@ npm start                # http://localhost:3000
 
 ## Docker + PostgreSQL
 ```bash
-cp .env.example .env     # обязательно задайте JWT_SECRET и ADMIN_PASSWORD
+cp .env.example .env     # задайте JWT_SECRET, SETTINGS_KEY и DB_PASSWORD
 docker compose up -d --build
+docker compose logs app  # код для мастера первоначальной настройки
 ```
+Порт приложения по умолчанию открыт только на `127.0.0.1`, поэтому перед ним нужен nginx. Полная пошаговая инструкция для Linux-сервера (SSH, Docker, nginx, HTTPS, резервные копии, обновление) находится в [docs/DEPLOY-LINUX.md](docs/DEPLOY-LINUX.md).
 
 ## Microsoft SQL Server 2022
 

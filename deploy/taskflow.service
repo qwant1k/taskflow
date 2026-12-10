@@ -1,0 +1,23 @@
+# /etc/systemd/system/taskflow.service — запуск без Docker
+[Unit]
+Description=TaskFlow
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=taskflow
+Group=taskflow
+WorkingDirectory=/opt/taskflow/server
+EnvironmentFile=/opt/taskflow/.env
+ExecStart=/usr/bin/node src/index.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/taskflow
+
+[Install]
+WantedBy=multi-user.target

@@ -1,4 +1,30 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
+
+/**
+ * Секрет подписи сессий. Если JWT_SECRET не задан, генерируется случайный и сохраняется
+ * в файл рядом с вложениями (права 0600), чтобы не работать на общеизвестном значении.
+ */
+function resolveSecret(env, uploadDir) {
+  if (env.JWT_SECRET) return { secret: env.JWT_SECRET, file: '' };
+  const file = env.SECRET_FILE || path.join(uploadDir, '.taskflow-secret');
+  try {
+    const saved = fs.readFileSync(file, 'utf8').trim();
+    if (saved.length >= 32) return { secret: saved, file };
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  const secret = crypto.randomBytes(48).toString('base64url');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  try {
+    fs.writeFileSync(file, `${secret}\n`, { mode: 0o600, flag: 'wx' });
+  } catch (error) {
+    if (error.code === 'EEXIST') return resolveSecret(env, uploadDir);
+    throw error;
+  }
+  return { secret, file, created: true };
+}
 
 /**
  * Все настройки читаются из переменных окружения (см. .env.example).
@@ -10,13 +36,15 @@ export function loadConfig(overrides = {}) {
   const groq = !env.LLM_BASE_URL && !!env.GROQ_API_KEY;
   const databaseUrl = env.DATABASE_URL || '';
   const uploadDir = env.UPLOAD_DIR || path.resolve('data/uploads');
-  if (isProd && !env.JWT_SECRET) {
-    throw new Error('В production необходимо задать JWT_SECRET');
-  }
+  const session = resolveSecret(env, uploadDir);
   return {
     isProd,
     port: Number(env.PORT || 3000),
-    jwtSecret: env.JWT_SECRET || 'dev-only-secret-change-me',
+    // Адрес, на котором слушает сервер. За обратным прокси на той же машине — 127.0.0.1.
+    host: env.HOST || '',
+    jwtSecret: session.secret,
+    jwtSecretFile: session.file,
+    jwtSecretCreated: !!session.created,
     jwtTtlHours: Number(env.JWT_TTL_HOURS || 12),
     databaseUrl,
     databaseClient: !databaseUrl ? 'better-sqlite3' : /^mssql:\/\//i.test(databaseUrl) ? 'mssql' : 'pg',

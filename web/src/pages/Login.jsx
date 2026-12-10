@@ -2,12 +2,17 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { Field, Icon } from '../ui.jsx';
 import { useAuth } from '../auth.js';
+import Setup from './Setup.jsx';
 
 export default function Login() {
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [mode, setMode] = useState('local');
-  useEffect(() => { api.get('/api/auth/config').then((c) => setMode(c.mode)).catch(() => {}); }, []);
+  const [setup, setSetup] = useState(null);
+  useEffect(() => {
+    api.get('/api/auth/config').then((c) => setMode(c.mode)).catch(() => {});
+    api.get('/api/setup').then(setSetup).catch(() => setSetup({ needed: false }));
+  }, []);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -25,6 +30,8 @@ export default function Login() {
       setBusy(false);
     }
   };
+
+  if (setup?.needed) return <Setup info={setup} onDone={login} />;
 
   return (
     <div className="login">

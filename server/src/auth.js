@@ -74,17 +74,28 @@ export function loginLimiter(max = 10) {
   };
 }
 
+/**
+ * Первый запуск. Если задан ADMIN_PASSWORD — администратор создаётся сразу (как раньше).
+ * Иначе система открывает мастер первоначальной настройки: войти в него можно только
+ * с одноразовым кодом, который печатается в журнале сервера и перестаёт действовать
+ * после создания администратора.
+ */
 export async function ensureAdmin(ctx) {
   const { db, cfg } = ctx;
-  const any = await db('users').first();
-  if (any) return;
-  const password = cfg.adminPassword || crypto.randomBytes(9).toString('base64url');
-  await db('users').insert({
-    email: cfg.adminEmail.toLowerCase(), name: 'Администратор', password_hash: hashPassword(password),
-    role: 'admin', department: '', active: true, created_at: new Date().toISOString(),
-  });
+  const any = await db('users').first('id');
+  if (any) { ctx.setup = null; return; }
+  if (cfg.adminPassword) {
+    await db('users').insert({
+      email: cfg.adminEmail.toLowerCase(), name: 'Администратор', password_hash: hashPassword(cfg.adminPassword),
+      role: 'admin', department: '', active: true, created_at: new Date().toISOString(),
+    });
+    if (!cfg.quiet) console.log(`\n[taskflow] Создан администратор: ${cfg.adminEmail}\n`);
+    return;
+  }
+  const code = cfg.setupCode || crypto.randomBytes(6).toString('hex').toUpperCase().match(/.{4}/g).join('-');
+  ctx.setup = { code };
   if (!cfg.quiet) {
-    console.log(`\n[taskflow] Создан администратор: ${cfg.adminEmail}`);
-    if (!cfg.adminPassword) console.log(`[taskflow] Пароль (показан один раз): ${password}\n`);
+    console.log('\n[taskflow] Новая установка: откройте TaskFlow в браузере и завершите первоначальную настройку.');
+    console.log(`[taskflow] Код настройки: ${code}  (действует до создания администратора)\n`);
   }
 }

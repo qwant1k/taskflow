@@ -4,17 +4,25 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: taskflow
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-taskflow}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Задайте DB_PASSWORD в .env}
       POSTGRES_DB: taskflow
     volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskflow -d taskflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
   app:
     build: .
     restart: unless-stopped
-    depends_on: [db]
-    ports: ["3000:3000"]
+    depends_on:
+      db: { condition: service_healthy }
+    # По умолчанию порт доступен только с самого сервера (за nginx). APP_BIND=0.0.0.0 — открыть наружу.
+    ports: ["${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000"]
     env_file: [.env]
     environment:
-      DATABASE_URL: postgres://taskflow:${DB_PASSWORD:-taskflow}@db:5432/taskflow
+      DATABASE_URL: postgres://taskflow:${DB_PASSWORD}@db:5432/taskflow
+      HOST: 0.0.0.0
     volumes: [uploads:/data/uploads]
 volumes:
   pgdata:
