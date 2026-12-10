@@ -1,0 +1,33 @@
+{
+  "name": "taskflow-server",
+  "version": "0.1.0",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test test/*.test.js",
+    "seed": "node scripts/seed-demo.js",
+    "mock-ad": "node scripts/mock-ad-demo.mjs"
+  },
+  "dependencies": {
+    "@xmldom/xmldom": "^0.9.12",
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^13.2.0",
+    "cors": "^2.8.6",
+    "express": "^4.22.3",
+    "jsonwebtoken": "^9.0.3",
+    "knex": "^3.3.0",
+    "ldapts": "^9.3.6",
+    "multer": "^2.5.0",
+    "pg": "^8.23.1",
+    "tedious": "^20.4.3",
+    "yauzl": "^3.4.0"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "ldapjs": "^3.0.7"
+  }
+}

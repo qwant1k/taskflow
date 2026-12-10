@@ -1,0 +1,13 @@
+node_modules/
+data/
+server/data/
+web/dist/
+.env
+.env.*
+!.env.example
+*.log
+*.sqlite
+*.sqlite-journal
+*.zip
+_backup_*/
+.DS_Store
